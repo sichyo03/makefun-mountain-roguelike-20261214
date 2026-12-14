@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>When the Mountain Calls - drop the ceiling, block your road home</title>
+<style>
+  body { background: #10141c; color: #d8e2f0; font-family: "DejaVu Sans Mono", monospace; margin: 0; padding: 18px 26px; }
+  h1 { font-size: 30px; margin: 0 0 2px; letter-spacing: 1px; color: #f2d492; }
+  .tag { font-size: 16px; color: #9fb4d0; margin-bottom: 12px; }
+  .tag b { color: #ffd75e; }
+  #panel { font-size: 17px; line-height: 1.45; background: #171e2a; border: 1px solid #33415c; padding: 10px 14px; }
+  .seed { color: #f2d492; font-weight: bold; }
+  .quest { color: #ffd75e; font-weight: bold; font-size: 19px; }
+  .clue { color: #a8e6a1; }
+  .gearline { color: #8fd0ff; }
+  .route { color: #9fb4d0; }
+  .warn { color: #ff9d5c; }
+  .cols { display: flex; gap: 14px; align-items: flex-start; margin-top: 10px; }
+  .side { flex: 1; min-width: 340px; }
+  #map { font-size: 23px; line-height: 1.1; letter-spacing: 2px; background: #0b0f16; border: 1px solid #33415c; padding: 10px 14px; margin: 0; }
+  .systems { font-size: 16px; line-height: 1.5; color: #cfe3ff; background: #171e2a; border: 1px solid #33415c; padding: 10px 14px; margin-top: 12px; }
+  .systems b { color: #ffd75e; }
+  .rock { color: #5a6a86; } .floor { color: #3d4a63; } .keystone { color: #ffd75e; font-weight: bold; }
+  .rubble { color: #c98a5a; } .ice { color: #bfe9ff; } .chasm { color: #7a5cff; } .mist { color: #7fe0c3; }
+  .door { color: #a8e6a1; font-weight: bold; } .quest { color: #ffe95e; font-weight: bold; }
+  .gear { color: #8fd0ff; font-weight: bold; } .foe { color: #ff6b6b; font-weight: bold; }
+  .beast { color: #ff3b6b; font-weight: bold; } .hero { color: #ffffff; background: #2b6cb0; font-weight: bold; }
+  .dark { color: #0b0f16; }
+  .collapse { background: #8a5a00; color: #ffe95e; }
+  .intent { background: #8a1f1f; color: #ffffff; }
+  #choice { font-size: 18px; color: #ffe9b0; background: #241d10; border: 1px solid #6b5518; padding: 10px 14px; margin-top: 12px; }
+  #log { font-size: 17px; color: #cfe3ff; padding: 10px 2px 0; min-height: 24px; }
+  #end { display: none; font-size: 19px; line-height: 1.5; background: #2a1215; border: 2px solid #a33; padding: 16px 20px; margin-top: 14px; }
+  .endtitle { font-size: 30px; color: #ff8a8a; font-weight: bold; letter-spacing: 2px; }
+  .credits { font-size: 13px; color: #71839f; margin-top: 14px; }
+</style>
+</head>
+<body>
+<h1>WHEN THE MOUNTAIN CALLS</h1>
+<div class="tag">An ASCII roguelike of nine regions. Every ordinary fight asks one question: <b>strike, step off the red tile, or shatter a keystone I and drop the ceiling</b> - winning now, and leaving rubble that blocks your road home.</div>
+<div class="cols">
+<pre id="map"></pre>
+<div class="side">
+<div id="panel"></div>
+<div id="choice"></div>
+<div id="log"></div>
+<div class="systems"><b>Every ordinary encounter, three answers:</b> strike the foe, step off its red declared tile, or shatter a keystone <b>I</b> and drop the ceiling 4 tiles - crushing foes, leaving rubble <b>%</b> that blocks your road home.<br>
+<b>9 regions, 3 quest kinds</b> (relic / curse / beast), <b>6 gear verbs</b> (pick, crampons, rope, lantern, salt, bell), <b>4 foe kinds</b> that declare their blows a turn early, and a return pass rewritten by avalanche, meltwater and your own collapses.</div>
+</div>
+</div>
+<div id="end"></div>
+<div class="credits">Original ASCII art drawn in code for this game - no external asset pack, nothing borrowed. Legend: @ you, I keystone pillar, % rubble, red tile = a foe's declared blow, gold tiles = the ceiling about to fall, &gt; next region, &lt; back.</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
