@@ -49,9 +49,14 @@ export function shatterKeystone(game, dx, dy) {
     if (foe) { foe.hp = 0; crushed++; game.kills++; checkQuestKill(game, foe); }
     if (region.grid[cell.y][cell.x] === '.') region.grid[cell.y][cell.x] = '%';
   }
-  game.log = crushed
+  let synergy = '';
+  if (game.gear.has('salt')) {
+    for (const foe of region.foes) if (foe.hp > 0) foe.intent = null;
+    synergy = ' Pick+salt synergy: the salt dust cancels every declared blow.';
+  }
+  game.log = (crushed
     ? `The ceiling falls! ${crushed} foe${crushed > 1 ? 's' : ''} crushed - and rubble now blocks that lane on your way home.`
-    : 'The ceiling falls. Rubble blocks that lane - remember it on the way home.';
+    : 'The ceiling falls. Rubble blocks that lane - remember it on the way home.') + synergy;
   return true;
 }
 
@@ -63,8 +68,56 @@ export function checkQuestKill(game, foe) {
   }
 }
 
+// SHOVE: always available. Push an adjacent foe two tiles; hazards bite.
+export function shoveFoe(game, dx, dy) {
+  const region = game.pass.regions[game.regionIndex];
+  const foe = foeAt(region, game.player.x + dx, game.player.y + dy);
+  if (!foe) { game.log = 'Shove needs a foe beside you. Press V, then a direction.'; return false; }
+  let moved = 0;
+  for (let i = 0; i < 2; i++) {
+    const nx = foe.x + dx, ny = foe.y + dy;
+    const tile = region.grid[ny]?.[nx];
+    if (tile === ':' ) { foe.hp = 0; game.kills++; checkQuestKill(game, foe);
+      game.log = `You shove the ${foe.name} into the chasm. It does not climb back.`; return true; }
+    if (tile === '#' || tile === 'I' || tile === '%' || foeAt(region, nx, ny)) {
+      foe.hp -= 2; moved++;
+      game.log = `You slam the ${foe.name} into the rock for 2 (${Math.max(0, foe.hp)}/${foe.maxHp} HP).`;
+      if (foe.hp <= 0) { game.kills++; checkQuestKill(game, foe); }
+      return true;
+    }
+    foe.x = nx; foe.y = ny; moved++;
+    if (tile === '=') { foe.hp -= 1; game.log = `You shove the ${foe.name} skidding over sheet ice (-1 HP, ${Math.max(0, foe.hp)}/${foe.maxHp}).`; }
+  }
+  foe.intent = null;
+  if (!game.log.includes('shove')) game.log = `You shove the ${foe.name} back ${moved} tiles. Its declared blow is spoiled.`;
+  if (foe.hp <= 0) { game.kills++; checkQuestKill(game, foe); }
+  return true;
+}
+
+// BRACE: halve the next declared blow, bank +2 on your next strike.
+export function brace(game) {
+  game.braced = true;
+  game.momentum = 2;
+  game.log = 'You brace: the next declared blow lands for half, your next strike hits +2.';
+  return true;
+}
+
+// Ward Salt, thrown: cancels every declared blow in the region. 2 charges.
+export function throwSalt(game) {
+  if (!game.gear.has('salt')) { game.log = 'You have no Ward Salt yet. It lies in region 5.'; return false; }
+  if ((game.saltCharges ?? 2) <= 0) { game.log = 'The salt pouch is empty.'; return false; }
+  game.saltCharges = (game.saltCharges ?? 2) - 1;
+  const region = game.pass.regions[game.regionIndex];
+  let cancelled = 0;
+  for (const foe of region.foes) if (foe.hp > 0 && foe.intent) { foe.intent = null; foe.stunned = 1; cancelled++; }
+  game.log = `Ward Salt bursts white - ${cancelled} declared blow${cancelled === 1 ? '' : 's'} cancelled. Salt left: ${game.saltCharges}/2.`;
+  return true;
+}
+
 export function playerStrike(game, foe) {
-  foe.hp -= 2;
+  const dmg = 2 + (game.momentum || 0);
+  game.momentum = 0;
+  foe.hp -= dmg;
   if (foe.hp <= 0) {
     game.kills++;
     game.log = `You fell the ${foe.name}.`;
@@ -84,8 +137,10 @@ export function foeTurn(game) {
       const { x, y } = foe.intent;
       foe.intent = null;
       if (p.x === x && p.y === y) {
-        p.hp -= foe.dmg;
-        game.log = `The ${foe.name} lands its declared blow for ${foe.dmg}. HP ${Math.max(0, p.hp)}/${p.maxHp}.`;
+        const dmg = game.braced ? Math.ceil(foe.dmg / 2) : foe.dmg;
+        game.braced = false;
+        p.hp -= dmg;
+        game.log = `The ${foe.name} lands its declared blow for ${dmg}. HP ${Math.max(0, p.hp)}/${p.maxHp}.`;
         if (p.hp <= 0) game.dead = foe.name;
         continue;
       }

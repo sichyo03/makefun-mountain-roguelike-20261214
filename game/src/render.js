@@ -6,6 +6,7 @@ import { foeAt, collapsePreview } from './combat.js';
 const TILE_CLASS = {
   '#': 'rock', '.': 'floor', 'I': 'keystone', '%': 'rubble', '=': 'ice',
   ':': 'chasm', '~': 'mist', '<': 'door', '>': 'door', '*': 'quest', 'O': 'quest',
+  '^': 'pine', ',': 'scree', '+': 'shrine', 'o': 'snow',
 };
 
 function esc(ch) {
@@ -28,7 +29,7 @@ export function renderMap(game) {
       const dist = Math.abs(x - game.player.x) + Math.abs(y - game.player.y);
       if (dark && dist > 3) { html += '<span class="dark"> </span>'; continue; }
       let glyph = region.grid[y][x];
-      let cls = TILE_CLASS[glyph] || 'floor';
+      let cls = glyph === '*' ? 'snow' : (TILE_CLASS[glyph] || 'floor');
       const item = region.items.find((i) => i.x === x && i.y === y && !i.taken);
       if (item) {
         glyph = item.quest ? game.pass.quest.glyph : GEAR[item.gear].glyph;
@@ -56,34 +57,60 @@ export function renderPanel(game) {
       ? `${gate.label}: open (${GEAR[gate.gear].name})`
       : `${gate.label}: BLOCKED - find ${GEAR[gate.gear].name} first`)
     : 'open ground';
-  const route = game.pass.regions.map((r, i) => {
-    const mark = i === game.regionIndex ? '[@]' : r.visited ? '[x]' : '[ ]';
-    return `${mark}${i + 1}`;
-  }).join('-');
+  const cell = (i) => i === game.regionIndex ? '[@]' : i === game.pass.quest.region ? '[*]' : game.pass.regions[i].visited ? '[x]' : '[ ]';
+  const route = [0, 3, 6].map((r) => `${cell(r)}${r + 1}-${cell(r + 1)}${r + 2}-${cell(r + 2)}${r + 3}`).join(' / ');
+  const synergy = game.gear.has('pick') && game.gear.has('salt')
+    ? 'SYNERGY pick+salt: shatter cancels declared blows' : 'SYNERGY: pick+salt cancels declared blows';
+  const stormRegion = (Math.floor(game.turn / 20) % 9) + 1;
+  const stormIn = 20 - (game.turn % 20);
   return [
     `<div class="seed">SEED ${esc(game.pass.seed)} &nbsp; REGION ${region.index + 1}/9 - ${esc(region.name)}${game.returning ? ' &nbsp; <b class="warn">RETURNING - pass changed</b>' : ''}</div>`,
     `<div class="quest">QUEST: ${quest.verb} ${quest.target} ${quest.done ? '- DONE, get home' : ''}</div>`,
     `<div class="clue">${esc(quest.clue)}</div>`,
     `<div>HP ${Math.max(0, game.player.hp)}/${game.player.maxHp} &nbsp; TURN ${game.turn} &nbsp; KILLS ${game.kills} &nbsp; ${gateLine}</div>`,
-    `<div class="gearline">GEAR: ${esc(gearList)}</div>`,
-    `<div class="route">PASS: ${route}</div>`,
+    `<div class="gearline">PACK ${game.gear.size}/6: ${esc(gearList)}${game.gear.has('salt') ? ` &nbsp; salt ${game.saltCharges ?? 2}/2 (T throws)` : ''}</div>`,
+    `<div class="route">PASS MAP: ${route} (* = quest)</div>`,
+    `<div class="route">${synergy} &nbsp; STORM hits region ${stormRegion} in ${stormIn} turns</div>`,
   ].join('\n');
 }
 
+// Priced forecast: every ordinary encounter, five answers with exact costs.
 export function renderChoice(game) {
   if (game.dead || game.won) return '';
   const region = game.pass.regions[game.regionIndex];
-  const near = region.foes.find((f) => f.hp > 0
-    && Math.abs(f.x - game.player.x) + Math.abs(f.y - game.player.y) <= 2);
-  if (game.aim) {
-    return 'AIM THE COLLAPSE: arrow key strikes that keystone - the 4 tiles beyond it fall. Esc cancels.';
+  const foes = region.foes.filter((f) => f.hp > 0);
+  const near = foes.find((f) => Math.abs(f.x - game.player.x) + Math.abs(f.y - game.player.y) <= 2);
+  const declared = foes.filter((f) => f.intent);
+  const gold = game.aim
+    ? collapsePreview(region, game.player.x, game.player.y, game.aim.dx, game.aim.dy) : [];
+  const underGold = gold.filter((c) => foeAt(region, c.x, c.y)).length;
+  if (!near && !declared.length) {
+    return '<div class="forecast"><b>Move</b> arrows/WASD &nbsp; <b>X+dir</b> shatter keystone I &nbsp; <b>V+dir</b> shove &nbsp; <b>.</b> brace &nbsp; <b>T</b> throw salt &nbsp; <b>B</b> bell &nbsp; <b>&gt;</b> next region, <b>&lt;</b> back. Death ends the run.</div>';
   }
-  if (near) {
-    const marked = near.intent ? ' Its red tile is where its blow lands next turn.' : '';
-    return `ENCOUNTER - ${near.name} ${near.hp}/${near.maxHp} HP.${marked} ` +
-      'CHOICE: bump to strike (2 dmg) / step off the red tile to dodge / X + direction beside a pillar I to drop the ceiling on it (rubble blocks your road home).';
-  }
-  return 'Move: arrows / WASD / HJKL. X + direction: shatter a keystone I. B: ring the Pass Bell. > next region, < back. Death ends the run.';
+  const foe = near || declared[0];
+  const take = declared.reduce((sum, f) => sum + f.dmg, 0);
+  const strikeDmg = 2 + (game.momentum || 0);
+  const rows = [
+    `<div class="fhead">FORECAST - ${foe.name} ${foe.hp}/${foe.maxHp} HP declares <b>${foe.dmg} dmg</b> on the red tile</div>`,
+    `<div><b>1 STRIKE</b> deal ${strikeDmg}${foe.hp <= strikeDmg ? ' - it dies' : `, it lives at ${foe.hp - strikeDmg} HP`}; you may take ${take}</div>`,
+    `<div><b>2 STEP OFF</b> red tile: take 0, foe re-marks you next turn</div>`,
+    `<div><b>3 SHOVE</b> (V+dir) push 2 tiles, spoil its blow; rock/ice/chasm adds 2/1/kill</div>`,
+    `<div><b>4 BRACE</b> (.) take ${Math.ceil(take / 2)} instead of ${take}, next strike +2</div>`,
+    underGold
+      ? `<div class="goldrow"><b>5 SHATTER</b> (X+dir) gold tiles fall: <b>${underGold} foe${underGold > 1 ? 's' : ''} crushed dead</b>, rubble % blocks your road home</div>`
+      : `<div><b>5 SHATTER</b> (X+dir beside I) 4 gold tiles fall, crushes all under them, rubble % blocks your road home</div>`,
+  ];
+  return `<div class="forecast">${rows.join('\n')}</div>`;
+}
+
+// THEN/NOW: this region as first seen beside the changed return pass.
+export function renderThenNow(game) {
+  const region = game.pass.regions[game.regionIndex];
+  if (!game.returning || !region.firstSeen) return '';
+  const mini = (grid) => grid.filter((_, y) => y % 2 === 0)
+    .map((row) => row.join('')).join('\n');
+  return `<div class="thenow"><div><b>THEN</b> region ${region.index + 1} first seen<pre>${esc(mini(region.firstSeen))}</pre></div>` +
+    `<div><b>NOW</b> avalanche + meltwater + your rubble<pre>${esc(mini(region.grid))}</pre></div></div>`;
 }
 
 export function renderEnd(game) {

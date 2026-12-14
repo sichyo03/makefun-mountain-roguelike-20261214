@@ -17,8 +17,8 @@
   .warn { color: #ff9d5c; }
   .cols { display: flex; gap: 14px; align-items: flex-start; margin-top: 10px; }
   .side { flex: 1; min-width: 340px; }
-  #map { font-size: 23px; line-height: 1.1; letter-spacing: 2px; background: #0b0f16; border: 1px solid #33415c; padding: 10px 14px; margin: 0; }
-  .systems { font-size: 16px; line-height: 1.5; color: #cfe3ff; background: #171e2a; border: 1px solid #33415c; padding: 10px 14px; margin-top: 12px; }
+  #map { font-size: 25px; line-height: 1.1; letter-spacing: 2px; background: #0b0f16; border: 1px solid #33415c; padding: 10px 14px; margin: 0; }
+  .systems { font-size: 15px; line-height: 1.5; color: #cfe3ff; background: #171e2a; border: 1px solid #33415c; padding: 10px 14px; margin-top: 12px; }
   .systems b { color: #ffd75e; }
   .rock { color: #5a6a86; } .floor { color: #3d4a63; } .keystone { color: #ffd75e; font-weight: bold; }
   .rubble { color: #c98a5a; } .ice { color: #bfe9ff; } .chasm { color: #7a5cff; } .mist { color: #7fe0c3; }
@@ -28,7 +28,14 @@
   .dark { color: #0b0f16; }
   .collapse { background: #8a5a00; color: #ffe95e; }
   .intent { background: #8a1f1f; color: #ffffff; }
-  #choice { font-size: 18px; color: #ffe9b0; background: #241d10; border: 1px solid #6b5518; padding: 10px 14px; margin-top: 12px; }
+  #choice { margin-top: 12px; }
+  .forecast { font-size: 17px; line-height: 1.5; color: #ffe9b0; background: #241d10; border: 2px solid #a8842a; padding: 10px 14px; }
+  .forecast b { color: #ffd75e; }
+  .fhead { font-size: 19px; color: #fff; margin-bottom: 4px; }
+  .goldrow { background: #4a3800; padding: 2px 6px; }
+  .pine { color: #4caf7d; } .scree { color: #6b7a94; } .snow { color: #dfefff; } .shrine { color: #ffb86b; font-weight: bold; }
+  .thenow { display: flex; gap: 12px; margin-top: 12px; font-size: 15px; color: #cfe3ff; }
+  .thenow pre { font-size: 11px; line-height: 1.15; letter-spacing: 1px; background: #0b0f16; border: 1px solid #33415c; padding: 6px 8px; margin: 4px 0 0; }
   #log { font-size: 17px; color: #cfe3ff; padding: 10px 2px 0; min-height: 24px; }
   #end { display: none; font-size: 19px; line-height: 1.5; background: #2a1215; border: 2px solid #a33; padding: 16px 20px; margin-top: 14px; }
   .endtitle { font-size: 30px; color: #ff8a8a; font-weight: bold; letter-spacing: 2px; }
@@ -37,15 +44,15 @@
 </head>
 <body>
 <h1>WHEN THE MOUNTAIN CALLS</h1>
-<div class="tag">An ASCII roguelike of nine regions. Every ordinary fight asks one question: <b>strike, step off the red tile, or shatter a keystone I and drop the ceiling</b> - winning now, and leaving rubble that blocks your road home.</div>
+<div class="tag">An ASCII roguelike of nine regions. Every fight, <b>five priced answers</b> - strike, step off, shove, brace, or <b>shatter a keystone I, drop the ceiling, and block your road home</b>.</div>
 <div class="cols">
 <pre id="map"></pre>
 <div class="side">
 <div id="panel"></div>
 <div id="choice"></div>
+<div id="thenow"></div>
 <div id="log"></div>
-<div class="systems"><b>Every ordinary encounter, three answers:</b> strike the foe, step off its red declared tile, or shatter a keystone <b>I</b> and drop the ceiling 4 tiles - crushing foes, leaving rubble <b>%</b> that blocks your road home.<br>
-<b>9 regions, 3 quest kinds</b> (relic / curse / beast), <b>6 gear verbs</b> (pick, crampons, rope, lantern, salt, bell), <b>4 foe kinds</b> that declare their blows a turn early, and a return pass rewritten by avalanche, meltwater and your own collapses.</div>
+<div class="systems"><b>9 regions, 3 seed quests</b> (* relic / O curse / B beast), <b>pack 6 gear</b> (pick, crampons, rope, lantern, salt, bell), <b>5 priced answers</b> every fight, return pass rewritten by avalanche, meltwater and your own collapses.</div>
 </div>
 </div>
 <div id="end"></div>

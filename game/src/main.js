@@ -1,8 +1,8 @@
 // When the Mountain Calls - one loop: cross nine regions, settle the
 // seed's quest, and come back through a pass your own collapses changed.
 import { buildPass, changePassOnReturn, GEAR } from './world.js';
-import { foeAt, tileBlocked, shatterKeystone, playerStrike, foeTurn, ringBell } from './combat.js';
-import { renderMap, renderPanel, renderChoice, renderEnd } from './render.js';
+import { foeAt, tileBlocked, shatterKeystone, playerStrike, foeTurn, ringBell, shoveFoe, brace, throwSalt } from './combat.js';
+import { renderMap, renderPanel, renderChoice, renderEnd, renderThenNow } from './render.js';
 
 const params = new URLSearchParams(location.search);
 const seed = params.get('seed') || 'MOUNTAIN-7';
@@ -13,10 +13,11 @@ function newGame(seedText) {
   const game = {
     pass, regionIndex: 0, turn: 0, kills: 0,
     player: { x: 2, y: 9, hp: 16, maxHp: 16 },
-    gear: new Set(), returning: false, dead: null, won: false, aim: null,
+    gear: new Set(), returning: false, dead: null, won: false, aim: null, saltCharges: 2, braced: false, momentum: 0, shoveAim: false,
     log: 'The mountain calls. Cross the pass, settle the quest, and come back alive.',
   };
   pass.regions[0].visited = true;
+  pass.regions[0].firstSeen = pass.regions[0].grid.map((r) => [...r]);
   return game;
 }
 
@@ -25,7 +26,8 @@ let game = newGame(seed);
 function draw() {
   document.getElementById('panel').innerHTML = renderPanel(game);
   document.getElementById('map').innerHTML = renderMap(game);
-  document.getElementById('choice').textContent = renderChoice(game);
+  document.getElementById('choice').innerHTML = renderChoice(game);
+  document.getElementById('thenow').innerHTML = renderThenNow(game);
   document.getElementById('log').textContent = game.log;
   const end = document.getElementById('end');
   if (game.dead || game.won) {
@@ -40,6 +42,7 @@ function enterRegion(index, fromWest) {
   game.regionIndex = index;
   const region = game.pass.regions[index];
   region.visited = true;
+  if (!region.firstSeen) region.firstSeen = region.grid.map((r) => [...r]);
   game.player.x = fromWest ? 2 : 31;
   game.player.y = 9;
   game.log = `Region ${index + 1}/9 - ${region.name}.${game.returning ? ' Avalanche and meltwater have changed it.' : ''}`;
@@ -72,6 +75,11 @@ function move(dx, dy) {
   if (game.aim) {
     game.aim = null;
     if (shatterKeystone(game, dx, dy)) takeTurn(); else draw();
+    return;
+  }
+  if (game.shoveAim) {
+    game.shoveAim = false;
+    if (shoveFoe(game, dx, dy)) takeTurn(); else draw();
     return;
   }
   const region = game.pass.regions[game.regionIndex];
@@ -117,6 +125,9 @@ document.addEventListener('keydown', (event) => {
     return;
   }
   if (key === 'B') { if (ringBell(game)) takeTurn(); else draw(); return; }
+  if (key === 'v' || key === 'V') { game.shoveAim = true; game.log = 'Shove: press a direction toward the foe beside you.'; draw(); return; }
+  if (key === '.') { brace(game); takeTurn(); return; }
+  if (key === 't' || key === 'T') { if (throwSalt(game)) takeTurn(); else draw(); return; }
   const dir = DIRS[key] || DIRS[key.toLowerCase()];
   if (dir) { event.preventDefault(); move(dir[0], dir[1]); }
 });
@@ -126,7 +137,7 @@ function stageShot(name) {
   if (name === 'cover') {
     game.regionIndex = 2;
     game.pass.regions.forEach((r, i) => { r.visited = i <= 2; });
-    game.gear = new Set(['pick', 'crampons', 'rope']);
+    game.gear = new Set(['pick', 'crampons', 'rope', 'salt']);
     game.player = { x: 13, y: 9, hp: 13, maxHp: 16 };
     game.turn = 87; game.kills = 4;
     const region = game.pass.regions[2];
@@ -138,7 +149,7 @@ function stageShot(name) {
       { glyph: 'w', name: 'pass wolf', hp: 5, maxHp: 5, dmg: 2, x: 13, y: 11, intent: { x: 13, y: 10 } },
     ];
     game.aim = { dx: 1, dy: 0 };
-    game.log = 'Two kobolds under one ceiling. Strike, step off the red tile, or press a direction and drop it on them.';
+    game.log = 'Two kobolds under one ceiling, a wolf declaring 2. Five priced answers - pick one.';
   } else if (name === 'gate') {
     game.regionIndex = 3;
     game.pass.regions.forEach((r, i) => { r.visited = i <= 3; });
@@ -147,6 +158,7 @@ function stageShot(name) {
     game.turn = 121; game.kills = 6;
     game.log = 'The chasm cuts region 4 in two. Without the Climbing Rope from region 3, the pass ends here.';
   } else if (name === 'return') {
+    game.pass.regions[1].firstSeen = game.pass.regions[1].grid.map((r) => [...r]);
     game.pass.quest.done = true;
     game.returning = true;
     changePassOnReturn(game.pass);

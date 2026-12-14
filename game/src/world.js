@@ -54,6 +54,13 @@ function carveRegion(rng, index) {
     const x = rng.int(2, W - 3), y = rng.int(2, H - 3);
     grid[y][x] = '#';
   }
+  // Biome dressing per region, walkable: pines, scree, snow, shards.
+  const dressing = ['^', ',', '*', ',', ' ', ',', '^', '*', '+'][index];
+  for (let i = 0; i < 46; i++) {
+    const x = rng.int(2, W - 3), y = rng.int(2, H - 3);
+    if (grid[y][x] === '.') grid[y][x] = dressing === ' ' ? '.' : dressing;
+  }
+  grid[Math.floor(H / 2)].fill('.');
   const pillars = [];
   for (let i = 0; i < 5; i++) {
     const x = rng.int(4, W - 5), y = rng.int(3, H - 4);
